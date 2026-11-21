@@ -1,0 +1,365 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #111827;
+    color: white;
+}
+
+/* HEADER */
+header {
+    background: #080d18;
+    padding: 25px;
+    text-align: center;
+    border-bottom: 3px solid #eab308;
+    position: relative;
+}
+
+header h1 {
+    color: #eab308;
+    font-size: 35px;
+    margin: 0;
+    letter-spacing: 5px;
+}
+
+header p {
+    color: #aaa;
+}
+
+/* LOGIN SECTION */
+.login-box {
+    background: #1f2937;
+    padding: 35px;
+    margin: 60px auto;
+    max-width: 420px;
+    border-radius: 15px;
+    text-align: left;
+    border: 1px solid #374151;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+}
+
+.login-box h2 {
+    color: #eab308;
+    text-align: center;
+    margin-bottom: 5px;
+}
+
+.login-box p {
+    color: #aaa;
+    text-align: center;
+}
+
+.login-box button {
+    width: 100%;
+    margin-top: 25px;
+    padding: 14px;
+    font-size: 15px;
+}
+
+.login-box input,
+.login-box select {
+    margin-bottom: 10px;
+}
+
+#loginMessage {
+    color: #ef4444;
+    font-weight: bold;
+    margin-top: 15px;
+}
+
+/* MAIN SYSTEM */
+main {
+    width: 95%;
+    max-width: 1200px;
+    margin: 30px auto;
+}
+
+/* WELCOME SECTION */
+.user-welcome {
+    background: #1f2937;
+    padding: 20px;
+    border-radius: 10px;
+    border-left: 4px solid #eab308;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 25px;
+}
+
+.user-welcome h2 {
+    color: #eab308;
+    margin: 0;
+}
+
+.user-welcome p {
+    color: #aaa;
+    margin-bottom: 0;
+}
+
+#roleBadge {
+    background: #eab308;
+    color: #111;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* LABELS AND INPUTS */
+label {
+    display: block;
+    margin-top: 15px;
+    margin-bottom: 7px;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 5px;
+    background: #374151;
+    color: white;
+    outline: none;
+}
+
+input:focus, select:focus {
+    border: 1px solid #eab308;
+}
+
+input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* BUTTONS */
+button {
+    background: #eab308;
+    color: #111;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 5px;
+    margin-top: 15px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #facc15;
+}
+
+button:disabled {
+    background: #6b7280;
+    color: white;
+    cursor: not-allowed;
+}
+
+.delete-btn {
+    background: #dc2626;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.delete-btn:hover {
+    background: #991b1b;
+}
+
+/* LOGOUT BUTTON */
+#logoutBtn {
+    background: #dc2626;
+    color: white;
+    float: right;
+    margin-top: 0;
+}
+
+#logoutBtn:hover {
+    background: #b91c1c;
+}
+
+/* DASHBOARD */
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.stat {
+    background: #1f2937;
+    padding: 20px;
+    text-align: center;
+    border-radius: 10px;
+    border: 1px solid #374151;
+}
+
+.stat h3 {
+    color: #aaa;
+}
+
+.stat h2 {
+    color: #eab308;
+    font-size: 28px;
+}
+
+/* BOOKING AND RECORDS */
+.booking, .records {
+    background: #1f2937;
+    padding: 25px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+}
+
+.booking h2, .records h2 {
+    color: #eab308;
+}
+
+/* CINEMA SCREEN */
+.screen {
+    background: white;
+    color: #111;
+    text-align: center;
+    padding: 18px;
+    margin: 40px auto 30px;
+    width: 90%;
+    border-radius: 50% 50% 5px 5px;
+    box-shadow: 0 5px 20px white;
+    letter-spacing: 4px;
+    font-weight: bold;
+}
+
+/* SEATS */
+.seats {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 10px;
+    margin: 25px auto;
+}
+
+.seat {
+    background: #16a34a;
+    color: white;
+    padding: 12px 3px;
+    text-align: center;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: 0.2s;
+}
+
+.seat:hover {
+    transform: scale(1.05);
+}
+
+.seat.selected {
+    background: #eab308;
+    color: black;
+}
+
+.seat.reserved {
+    background: #dc2626;
+    cursor: not-allowed;
+    font-size: 10px;
+}
+
+.seat.reserved:hover {
+    transform: none;
+}
+
+/* SEAT LEGEND */
+.legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.legend span {
+    width: 14px;
+    height: 14px;
+    display: inline-block;
+    margin-left: 10px;
+    border-radius: 3px;
+}
+
+.green { background: #16a34a; }
+.yellow { background: #eab308; }
+.red { background: #dc2626; }
+
+/* BOOKING SUMMARY */
+.summary {
+    background: #111827;
+    padding: 20px;
+    border-radius: 8px;
+}
+
+.summary b {
+    color: #eab308;
+}
+
+#message {
+    font-weight: bold;
+}
+
+/* RESERVATION TABLE */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 750px;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #374151;
+    text-align: center;
+}
+
+th {
+    color: #eab308;
+}
+
+.table-container {
+    overflow-x: auto;
+}
+
+/* RESPONSIVE DESIGN */
+@media(max-width: 700px) {
+
+    .dashboard {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .seats {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .booking, .records {
+        padding: 15px;
+    }
+
+    .login-box {
+        width: 90%;
+        padding: 25px;
+    }
+
+    .user-welcome {
+        gap: 10px;
+    }
+
+    .user-welcome h2 {
+        font-size: 18px;
+    }
+
+    #logoutBtn {
+        float: none;
+        margin-top: 10px;
+    }
+
+}
