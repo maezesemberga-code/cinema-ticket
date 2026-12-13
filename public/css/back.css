@@ -1,0 +1,8 @@
+.login-link.back-link {
+    left: 16px;
+    right: auto;
+}
+
+body:has(#mainSystem:not([style*="none"])) .back-link {
+    display: none;
+}
