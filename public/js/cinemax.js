@@ -4,27 +4,6 @@ let selectedSeats = [];
 let currentRole = "";
 let reservations = [];
 
-// LOAD SAVED RESERVATIONS FROM LOCALSTORAGE
-function loadSavedReservations() {
-    try {
-        reservations = JSON.parse(
-            localStorage.getItem("cinemaReservations")
-        ) || [];
-    } catch (error) {
-        reservations = [];
-        console.error("Error loading reservations:", error);
-    }
-}
-
-// SAVE RESERVATIONS TO LOCALSTORAGE
-function saveReservations() {
-    localStorage.setItem(
-        "cinemaReservations",
-        JSON.stringify(reservations)
-    );
-}
-
-// DEMO LOGIN ACCOUNTS
 const accounts = {
     Admin: {
         username: "admin",
@@ -43,105 +22,181 @@ const accounts = {
     }
 };
 
-// CREATE SEAT NUMBERS (A001 - I010)
-const seatNames = [];
+const seatNames = createSeatNames();
 
-["A", "B", "C", "D", "E", "F", "G", "H", "I"].forEach(row => {
-    for (let i = 1; i <= 10; i++) {
-        seatNames.push(row + String(i).padStart(3, "0"));
+function createSeatNames() {
+    const names = [];
+
+    ["A", "B", "C", "D", "E", "F", "G", "H", "I"].forEach(row => {
+        for (let number = 1; number <= 10; number += 1) {
+            names.push(row + String(number).padStart(3, "0"));
+        }
+    });
+
+    return names;
+}
+
+// Storage
+function loadSavedReservations() {
+    try {
+        reservations = JSON.parse(
+            localStorage.getItem("cinemaReservations")
+        ) || [];
+    } catch (error) {
+        reservations = [];
+        console.error("Unable to load reservations:", error);
     }
-});
 
-// LOGIN FUNCTION
+    let needsSave = false;
+
+    reservations.forEach(reservation => {
+        if (!reservation.id) {
+            reservation.id = makeTicketNumber();
+            needsSave = true;
+        }
+    });
+
+    if (needsSave) {
+        saveReservations();
+    }
+}
+
+function saveReservations() {
+    localStorage.setItem(
+        "cinemaReservations",
+        JSON.stringify(reservations)
+    );
+}
+
+function makeTicketNumber() {
+    const highestNumber = reservations.reduce((highest, reservation) => {
+        if (!reservation.id) {
+            return highest;
+        }
+
+        const number = parseInt(
+            reservation.id.replace("CMX-", ""),
+            10
+        );
+
+        return number > highest ? number : highest;
+    }, 0);
+
+    return "CMX-" + String(highestNumber + 1).padStart(4, "0");
+}
+
+// Password
+function togglePassword(button) {
+    const passwordInput = document.getElementById("password");
+    const shouldShow = passwordInput.type === "password";
+
+    passwordInput.type = shouldShow ? "text" : "password";
+    button.classList.toggle("showing", shouldShow);
+    button.setAttribute(
+        "aria-label",
+        shouldShow ? "Hide password" : "Show password"
+    );
+}
+
+function resetPasswordVisibility() {
+    const passwordInput = document.getElementById("password");
+    const eyeButton = document.querySelector(".pw-eye");
+
+    passwordInput.type = "password";
+
+    if (eyeButton) {
+        eyeButton.classList.remove("showing");
+        eyeButton.setAttribute("aria-label", "Show password");
+    }
+}
+
+// Login
 function login() {
-
     const role = document.getElementById("role").value;
-    const username = document.getElementById("username").value.trim().toLowerCase();
-    const password = document.getElementById("password").value;
     const account = accounts[role];
+    const username = document
+        .getElementById("username")
+        .value
+        .trim()
+        .toLowerCase();
+    const password = document.getElementById("password").value;
     const loginMessage = document.getElementById("loginMessage");
 
-    // CHECK EMPTY FIELDS
-    if (username === "" || password === "") {
-        loginMessage.textContent = "Please enter your username and password.";
+    if (!username || !password) {
+        loginMessage.textContent =
+            "Please enter your username and password.";
         return;
     }
 
-    // CHECK USERNAME OR EMAIL
-    const validUsername =
+    const usernameMatches =
         username === account.username ||
         username === account.email;
 
-    // VERIFY LOGIN DETAILS
-    if (validUsername && password === account.password) {
-
-        currentRole = role;
-
-        document.getElementById("loginSection").style.display = "none";
-        document.getElementById("mainSystem").style.display = "block";
-        document.getElementById("logoutBtn").style.display = "inline-block";
-
-        document.getElementById("welcome").textContent = "Welcome, " + currentRole + "!";
-        document.getElementById("roleBadge").textContent = currentRole.toUpperCase();
-
-        document.getElementById("username").value = "";
-        document.getElementById("password").value = "";
-
-        loginMessage.textContent = "";
-
-        selectedSeats = [];
-
-        loadSavedReservations();
-
-        // LOAD SYSTEM DATA
-        loadSeats();
-        showRecords();
-        updateDashboard();
-
-        // APPLY USER PERMISSIONS
-        updateRoleAccess();
-
-        showMessage("Successfully logged in as " + currentRole + ".", "green");
-
-    } else {
-        loginMessage.textContent = "Invalid username or password. Please try again.";
+    if (!usernameMatches || password !== account.password) {
+        loginMessage.textContent =
+            "Invalid username or password. Please try again.";
+        return;
     }
+
+    currentRole = role;
+    selectedSeats = [];
+
+    document.getElementById("loginSection").style.display = "none";
+    document.getElementById("mainSystem").style.display = "block";
+    document.getElementById("logoutBtn").style.display = "inline-block";
+    document.getElementById("welcome").textContent =
+        `Welcome, ${currentRole}!`;
+    document.getElementById("roleBadge").textContent =
+        currentRole.toUpperCase();
+
+    document.getElementById("username").value = "";
+    document.getElementById("password").value = "";
+    resetPasswordVisibility();
+    loginMessage.textContent = "";
+
+    loadSavedReservations();
+    loadSeats();
+    showRecords();
+    updateDashboard();
+    updateRoleAccess();
+    showMessage(`Successfully logged in as ${currentRole}.`, "green");
 }
 
-// ROLE ACCESS
-function updateRoleAccess() {
-
-    const isTeller = currentRole === "Teller";
-
-    document.getElementById("customer").disabled = !isTeller;
-    document.getElementById("price").disabled = !isTeller;
-    document.getElementById("reserveButton").disabled = !isTeller;
-
-    if (!isTeller) {
-        document.getElementById("reserveButton").textContent = "TELLER ACCESS ONLY";
-    } else {
-        document.getElementById("reserveButton").textContent = "RESERVE TICKET";
-    }
-}
-
-// LOGOUT FUNCTION
 function logout() {
-
     currentRole = "";
     selectedSeats = [];
+
+    closeReceipt();
 
     document.getElementById("mainSystem").style.display = "none";
     document.getElementById("loginSection").style.display = "block";
     document.getElementById("logoutBtn").style.display = "none";
-
     document.getElementById("loginMessage").textContent = "";
     document.getElementById("username").value = "";
     document.getElementById("password").value = "";
     document.getElementById("role").value = "Admin";
     document.getElementById("welcome").textContent = "Welcome!";
+    document.getElementById("roleBadge").textContent = "";
+
+    resetPasswordVisibility();
+
+    if (typeof window.resetMovieSelection === "function") {
+        window.resetMovieSelection();
+    }
 }
 
-// GET SELECTED SCHEDULE
+function updateRoleAccess() {
+    const canReserve = currentRole === "Teller";
+    const reserveButton = document.getElementById("reserveButton");
+
+    document.getElementById("customer").disabled = !canReserve;
+    document.getElementById("price").disabled = !canReserve;
+    reserveButton.disabled = !canReserve;
+    reserveButton.textContent =
+        canReserve ? "RESERVE TICKET" : "TELLER ACCESS ONLY";
+}
+
+// Schedule and seats
 function getSchedule() {
     return {
         cinema: document.getElementById("cinema").value,
@@ -151,60 +206,55 @@ function getSchedule() {
     };
 }
 
-// CHECK IF SEAT IS RESERVED
-function isReserved(seat) {
-
+function isReserved(seatName) {
     const schedule = getSchedule();
 
-    return reservations.some(r =>
-        r.cinema === schedule.cinema &&
-        r.movie === schedule.movie &&
-        r.date === schedule.date &&
-        r.time === schedule.time &&
-        r.seats.includes(seat) &&
-        r.status === "Reserved"
+    return reservations.some(reservation =>
+        reservation.cinema === schedule.cinema &&
+        reservation.movie === schedule.movie &&
+        reservation.date === schedule.date &&
+        reservation.time === schedule.time &&
+        reservation.seats.includes(seatName) &&
+        reservation.status === "Reserved"
     );
 }
 
-// DISPLAY SEATS
 function loadSeats() {
+    seatsContainer.replaceChildren();
 
-    seatsContainer.innerHTML = "";
+    seatNames.forEach(seatName => {
+        const seat = document.createElement("div");
+        seat.className = "seat";
+        seat.textContent = seatName;
 
-    seatNames.forEach(seat => {
-
-        const seatElement = document.createElement("div");
-
-        seatElement.className = "seat";
-        seatElement.textContent = seat;
-
-        if (isReserved(seat)) {
-            seatElement.classList.add("reserved");
-            seatElement.textContent = "UNAVAILABLE";
-        } else if (selectedSeats.includes(seat)) {
-            seatElement.classList.add("selected");
+        if (isReserved(seatName)) {
+            seat.classList.add("reserved");
+            seat.textContent = "RESERVED";
+        } else if (selectedSeats.includes(seatName)) {
+            seat.classList.add("selected");
         }
 
-        seatElement.addEventListener("click", () => {
-            selectSeat(seat);
+        seat.addEventListener("click", () => {
+            selectSeat(seatName);
         });
 
-        seatsContainer.appendChild(seatElement);
+        seatsContainer.appendChild(seat);
     });
 
     updateSummary();
 }
 
-// SELECT SEATS
-function selectSeat(seat) {
-
+function selectSeat(seatName) {
     if (currentRole === "Staff") {
         showMessage("Staff can only monitor seat availability.", "red");
         return;
     }
 
     if (currentRole === "Admin") {
-        showMessage("Admin manages the cinema system. Use Teller for booking.", "red");
+        showMessage(
+            "Admin manages the cinema system. Use Teller for booking.",
+            "red"
+        );
         return;
     }
 
@@ -212,250 +262,313 @@ function selectSeat(seat) {
         return;
     }
 
-    if (isReserved(seat)) {
+    if (isReserved(seatName)) {
         showMessage("Sorry! This seat is already reserved.", "red");
         return;
     }
 
-    if (selectedSeats.includes(seat)) {
-        selectedSeats = selectedSeats.filter(s => s !== seat);
+    if (selectedSeats.includes(seatName)) {
+        selectedSeats = selectedSeats.filter(
+            seat => seat !== seatName
+        );
     } else {
-        selectedSeats.push(seat);
+        selectedSeats.push(seatName);
     }
 
     showMessage("", "white");
-
     loadSeats();
 }
 
-// AUTOMATIC TICKET PRICE CALCULATION
-function calculateSeatPrice(seat) {
-
-    // 1. BASE PRICE DEPENDING ON SEAT ROW
-    const row = seat.charAt(0);
-
-    let basePrice = 0;
+// Ticket price
+function calculateSeatPrice(seatName) {
+    const row = seatName.charAt(0);
+    let basePrice = 200;
 
     if (["A", "B", "C"].includes(row)) {
-        basePrice = 300; // Premium
+        basePrice = 300;
     } else if (["D", "E", "F"].includes(row)) {
-        basePrice = 250; // Regular
-    } else if (["G", "H", "I"].includes(row)) {
-        basePrice = 200; // Economy
+        basePrice = 250;
     }
 
-    // 2. MOVIE TYPE SURCHARGE
     const movieSelect = document.getElementById("movie");
     const selectedMovie = movieSelect.options[movieSelect.selectedIndex];
-    const movieType = selectedMovie.dataset.type;
+    const movieCharge =
+        selectedMovie &&
+        selectedMovie.dataset.type === "International"
+            ? 50
+            : 0;
 
-    let movieCharge = 0;
-
-    if (movieType === "International") {
-        movieCharge = 50;
-    }
-
-    // 3. DAY SURCHARGE
-    const selectedDate = document.getElementById("date").value;
-
+    const dateValue = document.getElementById("date").value;
     let dayCharge = 0;
 
-    if (selectedDate) {
-        const day = new Date(selectedDate + "T00:00:00").getDay();
-
-        // Saturday = 6, Sunday = 0
+    if (dateValue) {
+        const day = new Date(dateValue + "T00:00:00").getDay();
         if (day === 0 || day === 6) {
             dayCharge = 50;
         }
     }
 
-    // 4. TIME SURCHARGE
-    const selectedTime = document.getElementById("time").value;
+    const timeValue = document.getElementById("time").value;
+    const timeCharge =
+        timeValue === "4:00 PM" || timeValue === "7:00 PM"
+            ? 30
+            : 0;
 
-    let timeCharge = 0;
-
-    if (selectedTime === "4:00 PM" || selectedTime === "7:00 PM") {
-        timeCharge = 30;
-    }
-
-    // FINAL PRICE
     return basePrice + movieCharge + dayCharge + timeCharge;
 }
 
-// UPDATE BOOKING SUMMARY
 function updateSummary() {
-
-    let totalAmount = 0;
-
-    selectedSeats.forEach(seat => {
-        totalAmount += calculateSeatPrice(seat);
-    });
+    const totalAmount = selectedSeats.reduce(
+        (total, seatName) =>
+            total + calculateSeatPrice(seatName),
+        0
+    );
 
     document.getElementById("selected").textContent =
-        selectedSeats.length ? selectedSeats.join(", ") : "None";
-
-    document.getElementById("count").textContent = selectedSeats.length;
-
+        selectedSeats.length
+            ? selectedSeats.join(", ")
+            : "None";
+    document.getElementById("count").textContent =
+        selectedSeats.length;
     document.getElementById("amount").textContent =
         "₱" + totalAmount.toLocaleString("en-PH");
-
     document.getElementById("price").value =
         selectedSeats.length
             ? "₱" + totalAmount.toLocaleString("en-PH") + " TOTAL"
             : "Select seats to calculate";
 }
 
-// RESERVE SEATS
+// Booking
 function reserveSeats() {
-
     if (currentRole !== "Teller") {
         showMessage("Only Teller can reserve tickets.", "red");
         return;
     }
 
-    const customer = document.getElementById("customer").value.trim();
-    const schedule = getSchedule();
-
-    // CHECK REQUIRED INFORMATION
-    if (!customer || !schedule.date || selectedSeats.length === 0) {
-        showMessage("Please complete the customer details and select seats.", "red");
+    if (!window.movieSelection ||
+        !window.movieSelection.confirmed
+    ) {
+        showMessage(
+            "Choose a movie and press Continue first.",
+            "red"
+        );
         return;
     }
 
-    // CHECK RESERVED SEATS AGAIN
-    if (selectedSeats.some(seat => isReserved(seat))) {
-        showMessage("One or more seats are already reserved.", "red");
+    const customer =
+        document.getElementById("customer").value.trim();
+    const schedule = getSchedule();
+
+    if (!customer || !schedule.date || selectedSeats.length === 0) {
+        showMessage(
+            "Please complete the customer details and select seats.",
+            "red"
+        );
+        return;
+    }
+
+    if (selectedSeats.some(seatName => isReserved(seatName))) {
+        showMessage(
+            "One or more seats are already reserved.",
+            "red"
+        );
         selectedSeats = [];
         loadSeats();
         return;
     }
 
-    // CALCULATE TOTAL BASED ON EACH SELECTED SEAT
     const totalAmount = selectedSeats.reduce(
-        (total, seat) => total + calculateSeatPrice(seat),
+        (total, seatName) =>
+            total + calculateSeatPrice(seatName),
         0
     );
 
-    // CREATE BOOKING
     const booking = {
-        customer: customer,
+        id: makeTicketNumber(),
+        customer,
         cinema: schedule.cinema,
         movie: schedule.movie,
         date: schedule.date,
         time: schedule.time,
         seats: [...selectedSeats],
         amount: totalAmount,
-        status: "Reserved"
+        status: "Reserved",
+        issuedAt: new Date().toLocaleString("en-PH")
     };
 
-    // SAVE RESERVATION
     reservations.push(booking);
     saveReservations();
 
-    showMessage("Reservation successful!", "green");
-
-    // RESET BOOKING FIELDS
     selectedSeats = [];
     document.getElementById("customer").value = "";
 
-    // REFRESH SYSTEM
+    showMessage("Reservation successful!", "green");
     loadSeats();
     showRecords();
     updateDashboard();
+    showReceipt(booking);
 }
 
-// SHOW RESERVATION RECORDS
+// Reservation table
 function showRecords() {
-
     const records = document.getElementById("records");
+    records.replaceChildren();
 
-    records.innerHTML = "";
-
-    reservations.forEach((r, index) => {
-
+    reservations.forEach((reservation, index) => {
         const row = document.createElement("tr");
+        const values = [
+            reservation.id,
+            reservation.customer,
+            reservation.cinema,
+            reservation.movie,
+            reservation.date + " " + reservation.time,
+            reservation.seats.join(", "),
+            "₱" + reservation.amount.toLocaleString("en-PH"),
+            reservation.status
+        ];
 
-        [
-            r.customer,
-            r.cinema,
-            r.movie,
-            r.date + " " + r.time,
-            r.seats.join(", "),
-            "₱" + r.amount.toLocaleString("en-PH"),
-            r.status
-        ].forEach(value => {
+        values.forEach(value => {
             const cell = document.createElement("td");
             cell.textContent = value;
             row.appendChild(cell);
         });
 
-        // ACTION COLUMN
-        const actionCell = document.createElement("td");
+        const actions = document.createElement("td");
+        const receiptButton = document.createElement("button");
+
+        receiptButton.textContent = "RECEIPT";
+        receiptButton.className = "receipt-btn";
+        receiptButton.onclick = () => showReceipt(reservation);
+        actions.appendChild(receiptButton);
 
         if (currentRole === "Admin") {
             const deleteButton = document.createElement("button");
             deleteButton.textContent = "DELETE";
             deleteButton.className = "delete-btn";
-            deleteButton.onclick = () => deleteReservation(index);
-            actionCell.appendChild(deleteButton);
-        } else {
-            actionCell.textContent = "Admin only";
+            deleteButton.onclick = () =>
+                deleteReservation(index);
+            actions.appendChild(deleteButton);
         }
 
-        row.appendChild(actionCell);
+        row.appendChild(actions);
         records.appendChild(row);
     });
 }
 
-// DELETE RESERVATION (ADMIN ONLY)
 function deleteReservation(index) {
-
     if (currentRole !== "Admin") {
         showMessage("Only Admin can delete reservations.", "red");
         return;
     }
 
-    const confirmDelete = confirm("Are you sure you want to delete this reservation?");
-
-    if (!confirmDelete) {
+    if (!confirm(
+        "Are you sure you want to delete this reservation?"
+    )) {
         return;
     }
 
     reservations.splice(index, 1);
     saveReservations();
-
     selectedSeats = [];
 
     loadSeats();
     showRecords();
     updateDashboard();
-
     showMessage("Reservation successfully deleted!", "green");
 }
 
-// UPDATE DASHBOARD STATISTICS
-function updateDashboard() {
+// Ticket receipt
+function showReceipt(reservation) {
+    document.getElementById("rcId").textContent = reservation.id;
+    document.getElementById("rcCustomer").textContent =
+        reservation.customer;
+    document.getElementById("rcCinema").textContent =
+        reservation.cinema;
+    document.getElementById("rcMovie").textContent =
+        reservation.movie;
+    document.getElementById("rcDate").textContent =
+        reservation.date;
+    document.getElementById("rcTime").textContent =
+        reservation.time;
+    document.getElementById("rcSeats").textContent =
+        reservation.seats.join(", ");
+    document.getElementById("rcCount").textContent =
+        reservation.seats.length;
+    document.getElementById("rcAmount").textContent =
+        "₱" + reservation.amount.toLocaleString("en-PH");
+    document.getElementById("rcStatus").textContent =
+        reservation.status;
+    document.getElementById("rcIssued").textContent =
+        reservation.issuedAt || "-";
 
-    const total = seatNames.length * 3;
-
-    const reserved = reservations.reduce((sum, r) => sum + r.seats.length, 0);
-    const sales = reservations.reduce((sum, r) => sum + r.amount, 0);
-
-    document.getElementById("totalSeats").textContent = total;
-    document.getElementById("reservedSeats").textContent = reserved;
-    document.getElementById("availableSeats").textContent = total - reserved;
-    document.getElementById("totalSales").textContent =
-        "₱" + sales.toLocaleString("en-PH");
+    document.getElementById("receiptModal").style.display = "flex";
 }
 
-// DISPLAY MESSAGES
+function closeReceipt() {
+    document.getElementById("receiptModal").style.display = "none";
+}
+
+function printReceipt() {
+    window.print();
+}
+
+// Dashboard
+function updateDashboard() {
+    const totalSeats = seatNames.length * 3;
+    const reservedSeats = reservations.reduce(
+        (total, reservation) =>
+            total + reservation.seats.length,
+        0
+    );
+    const totalSales = reservations.reduce(
+        (total, reservation) =>
+            total + reservation.amount,
+        0
+    );
+
+    document.getElementById("totalSeats").textContent =
+        totalSeats;
+    document.getElementById("reservedSeats").textContent =
+        reservedSeats;
+    document.getElementById("availableSeats").textContent =
+        totalSeats - reservedSeats;
+    document.getElementById("totalSales").textContent =
+        "₱" + totalSales.toLocaleString("en-PH");
+}
+
 function showMessage(text, color) {
     const message = document.getElementById("message");
     message.textContent = text;
     message.style.color = color;
 }
 
-// REFRESH SEATS WHEN SCHEDULE CHANGES
+// Page setup
+document
+    .getElementById("loginButton")
+    .addEventListener("click", login);
+
+document
+    .getElementById("logoutBtn")
+    .addEventListener("click", logout);
+
+document
+    .querySelector(".pw-eye")
+    .addEventListener("click", event => {
+        togglePassword(event.currentTarget);
+    });
+
+document
+    .getElementById("reserveButton")
+    .addEventListener("click", reserveSeats);
+
+document
+    .getElementById("printReceiptButton")
+    .addEventListener("click", printReceipt);
+
+document
+    .getElementById("closeReceiptButton")
+    .addEventListener("click", closeReceipt);
+
 ["cinema", "movie", "date", "time"].forEach(id => {
     document.getElementById(id).addEventListener("change", () => {
         selectedSeats = [];
@@ -464,23 +577,37 @@ function showMessage(text, color) {
     });
 });
 
-// UPDATE SUMMARY WHEN PRICE CHANGES
-document.getElementById("price").addEventListener("input", updateSummary);
-
-// SET MINIMUM BOOKING DATE TO TODAY
 const today = new Date();
-
 const localDate = new Date(
     today.getTime() - today.getTimezoneOffset() * 60000
 ).toISOString().split("T")[0];
 
 document.getElementById("date").min = localDate;
-
-// FIX: AFTER A REFRESH THE DATE BOX GOES EMPTY, SO SAVED SEATS NEVER MATCHED.
-// START WITH TODAY'S DATE SO RESERVED SEATS SHOW AS UNAVAILABLE AGAIN.
 document.getElementById("date").value = localDate;
 
-// INITIAL DISPLAY
+const ticketTrack = document.getElementById("ticketTrack");
+
+if (ticketTrack) {
+    const tickets = ticketTrack.querySelectorAll("img");
+    let currentTicket = 0;
+
+    if (tickets.length) {
+        tickets[0].classList.add("active");
+
+        setInterval(() => {
+            tickets[currentTicket].classList.replace(
+                "active",
+                "leave"
+            );
+            currentTicket =
+                (currentTicket + 1) % tickets.length;
+            tickets[currentTicket].classList.remove("leave");
+            tickets[currentTicket].offsetWidth;
+            tickets[currentTicket].classList.add("active");
+        }, 6000);
+    }
+}
+
 document.getElementById("loginSection").style.display = "block";
 document.getElementById("mainSystem").style.display = "none";
 document.getElementById("logoutBtn").style.display = "none";

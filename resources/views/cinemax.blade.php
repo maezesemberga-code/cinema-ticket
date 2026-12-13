@@ -8,11 +8,20 @@
 </head>
 <body>
 
+<div class="ticket-bg" aria-hidden="true">
+    <div class="ticket-track" id="ticketTrack">
+        <img src="{{ asset('images/ticket1.png') }}" alt="">
+        <img src="{{ asset('images/ticket2.png') }}" alt="">
+        <img src="{{ asset('images/ticket3.png') }}" alt="">
+        <img src="{{ asset('images/ticket4.png') }}" alt="">
+    </div>
+</div>
+
 <header>
     <h1>CINEMAX</h1>
     <p>Cinema Management and Ticket Reservation</p>
 
-    <button id="logoutBtn" onclick="logout()" style="display:none;">
+    <button id="logoutBtn" type="button">
         LOG OUT
     </button>
 </header>
@@ -34,16 +43,22 @@
     <input type="text" id="username" placeholder="Enter your username or email">
 
     <label>Password</label>
-    <input type="password" id="password" placeholder="Enter your password">
+    <div class="pw-wrap">
+        <input type="password" id="password" placeholder="Enter your password">
+        <button type="button" class="pw-eye" aria-label="Show password">
+            <svg class="eye-closed" viewBox="0 0 24 24"><path d="M3 10q9 9 18 0M5 13l-2 3M9.5 15l-1 4M14.500 15l1 4M19 13l2 3"/></svg>
+            <svg class="eye-open" viewBox="0 0 24 24"><path d="M2 12q10-12 20 0q-10 12-20 0Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+    </div>
 
-    <button onclick="login()">LOG IN</button>
+    <button id="loginButton" type="button">LOG IN</button>
 
     <p id="loginMessage"></p>
 
 </div>
 
 <!-- MAIN CINEMA SYSTEM -->
-<main id="mainSystem" style="display:none;">
+<main id="mainSystem">
 
     <!-- WELCOME SECTION -->
     <section class="user-welcome">
@@ -93,12 +108,24 @@
         </select>
 
         <label>Select Movie</label>
-        <select id="movie">
-            <option value="Avengers" data-type="International">Avengers (International)</option>
-            <option value="Inside Out" data-type="International">Inside Out (International)</option>
-            <option value="Spider-Man" data-type="International">Spider-Man (International)</option>
-            <option value="Local Movie" data-type="Local">Local Movie (Local)</option>
-        </select>
+        <select id="movie" hidden></select>
+
+        <div class="movie-box">
+            <div class="movie-grid" id="movieGrid"></div>
+            <p id="moviePicked">Click a poster, then press Continue.</p>
+            <button type="button" id="movieContinue" disabled>CONTINUE</button>
+
+            <div id="movieAdmin" class="movie-admin" hidden>
+                <h3>Admin: Add Movie</h3>
+                <input type="text" id="newName" placeholder="Movie name" maxlength="40">
+                <select id="newType">
+                    <option>International</option>
+                    <option>Local</option>
+                </select>
+                <input type="file" id="newPoster" accept="image/*">
+                <button type="button" id="addMovie">ADD MOVIE</button>
+            </div>
+        </div>
 
         <label>Select Date</label>
         <input type="date" id="date">
@@ -138,7 +165,7 @@
             <p>Total Amount: <b id="amount">₱0</b></p>
         </div>
 
-        <button id="reserveButton" onclick="reserveSeats()">
+        <button id="reserveButton" type="button">
             RESERVE TICKET
         </button>
 
@@ -155,6 +182,7 @@
             <table>
                 <thead>
                     <tr>
+                        <th>Ticket No.</th>
                         <th>Customer</th>
                         <th>Cinema</th>
                         <th>Movie</th>
@@ -174,7 +202,53 @@
 
 </main>
 
+
+<!-- TICKET RECEIPT (POP-UP) -->
+<div class="modal" id="receiptModal">
+    <div class="modal-content">
+
+        <div class="ticket" id="ticketArea">
+
+            <div class="ticket-header">
+                <h2>CINEMAX</h2>
+                <p>Cinema Ticket Receipt</p>
+            </div>
+
+            <div class="ticket-number">
+                <span>TICKET NO.</span>
+                <b id="rcId">-</b>
+            </div>
+
+            <div class="ticket-row"><span>Customer</span><b id="rcCustomer">-</b></div>
+            <div class="ticket-row"><span>Cinema</span><b id="rcCinema">-</b></div>
+            <div class="ticket-row"><span>Movie</span><b id="rcMovie">-</b></div>
+            <div class="ticket-row"><span>Date</span><b id="rcDate">-</b></div>
+            <div class="ticket-row"><span>Time</span><b id="rcTime">-</b></div>
+            <div class="ticket-row"><span>Seats</span><b id="rcSeats">-</b></div>
+            <div class="ticket-row"><span>No. of Tickets</span><b id="rcCount">-</b></div>
+
+            <div class="ticket-total">
+                <span>TOTAL AMOUNT</span>
+                <b id="rcAmount">-</b>
+            </div>
+
+            <div class="ticket-row small"><span>Status</span><b id="rcStatus">-</b></div>
+            <div class="ticket-row small"><span>Issued</span><b id="rcIssued">-</b></div>
+
+            <p class="ticket-note">Please present this ticket at the cinema entrance.<br>Thank you for choosing CINEMAX!</p>
+
+        </div>
+
+        <div class="modal-buttons">
+            <button id="printReceiptButton" type="button">PRINT TICKET</button>
+            <button id="closeReceiptButton" type="button" class="close-btn">CLOSE</button>
+        </div>
+
+    </div>
+</div>
+
 <script src="{{ asset('js/cinemax.js') }}"></script>
+<script src="{{ asset('js/cinemax-movies.js') }}"></script>
 
 </body>
 </html>
